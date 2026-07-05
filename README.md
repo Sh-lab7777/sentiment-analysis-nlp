@@ -93,6 +93,16 @@ python predict.py "Terrible film, waste of time." --explain
 python predict.py --file data/new_reviews.csv --col review
 ```
 
+CSV prediction also detects common review and social export fields such as
+`review_text`, `tweet_text`, `full_text`, `text`, `content`, `comment`, and
+`message`. Blank rows are skipped before prediction.
+
+```csv
+tweet_text,rating
+"The product worked perfectly",5
+"The delivery was delayed",2
+```
+
 ### Interactive mode
 ```bash
 python predict.py

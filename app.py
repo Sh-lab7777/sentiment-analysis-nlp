@@ -12,6 +12,29 @@ import plotly.express as px
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+REVIEW_COLUMN_ALIASES = (
+    'review',
+    'review_text',
+    'tweet_text',
+    'full_text',
+    'text',
+    'content',
+    'comment',
+    'message',
+)
+
+
+def find_review_column(columns):
+    normalized_columns = {
+        str(column).strip().lower(): column
+        for column in columns
+    }
+    for alias in REVIEW_COLUMN_ALIASES:
+        if alias in normalized_columns:
+            return normalized_columns[alias]
+    return None
+
+
 # ── Page Config ───────────────────────────────────────────────
 st.set_page_config(
     page_title="Sentiment Analyzer",
@@ -195,14 +218,22 @@ with st.sidebar:
 
     st.markdown("---")
     st.markdown("### 📁 Batch Predict")
-    st.caption("CSV must have a column named 'review'")
+    st.caption("CSV can use review, review_text, tweet_text, full_text, text, content, comment, or message")
     uploaded = st.file_uploader("Upload CSV", type=['csv'])
 
     if uploaded:
         df_up = pd.read_csv(uploaded)
-        if 'review' not in df_up.columns:
-            st.error("❌ Column 'review' not found in CSV!")
+        review_column = find_review_column(df_up.columns)
+        if review_column is None:
+            st.error("❌ No supported review text column found in CSV!")
         else:
+            if review_column != 'review':
+                df_up = df_up.rename(columns={review_column: 'review'})
+            df_up['review'] = df_up['review'].astype(str).str.strip()
+            df_up = df_up[df_up['review'] != '']
+        if review_column is not None and df_up.empty:
+            st.error("❌ The selected review column does not contain any text.")
+        elif review_column is not None:
             st.caption(f"📄 {len(df_up)} rows found")
             st.dataframe(df_up[['review']].head(3), use_container_width=True)
             if st.button("🚀 Analyze All Rows", type="primary", use_container_width=True):
